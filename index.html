@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CoreGrid // Console</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      color: #e6edf3;
+      font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, "Courier New", monospace;
+      font-size: 13px;
+      line-height: 1.38;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      height: 100%;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      background: #000000;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+      background: #06090f;
+      border: 1px solid #16202e;
+      border-radius: 6px;
+      font-size: 11.5px;
+    }
+
+    .badge-mode {
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: #4fc3f7;
+    }
+
+    .badge-mode.atk { color: #ff5252; }
+    .badge-mode.crk { color: #00e676; }
+
+    .target-info {
+      color: #8b949e;
+    }
+
+    .target-info strong {
+      color: #00e676;
+    }
+
+    .stage-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .view-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #04060a;
+      border: 1px solid #141d29;
+      border-radius: 6px;
+      padding: 10px 12px;
+      overflow: hidden;
+    }
+
+    .view-card.atk-theme {
+      background: #0b0305;
+      border-color: rgba(255, 82, 82, 0.45);
+    }
+
+    .view-card.crk-theme {
+      background: #03090c;
+      border-color: rgba(0, 230, 118, 0.35);
+    }
+
+    .view-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #16202e;
+      font-weight: 700;
+      font-size: 12.5px;
+      gap: 8px;
+    }
+
+    .style-pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(79, 195, 247, 0.12);
+      border: 1px solid rgba(79, 195, 247, 0.35);
+      color: #4fc3f7;
+      white-space: nowrap;
+    }
+
+    .atk-theme .view-header {
+      color: #ff5252;
+      border-bottom-color: rgba(255, 82, 82, 0.25);
+    }
+
+    .crk-theme .view-header {
+      color: #00e676;
+      border-bottom-color: rgba(0, 230, 118, 0.22);
+    }
+
+    .scroll-feed {
+      flex: 1;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .scroll-feed::-webkit-scrollbar {
+      display: none;
+    }
+
+    .row-line {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 2px;
+      animation: slideFade 0.16s ease-out;
+    }
+
+    @keyframes slideFade {
+      from { opacity: 0.25; transform: translateX(4px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .live-probe-box {
+      padding: 6px 9px;
+      margin: 4px 0 6px;
+      border-radius: 4px;
+      background: #07131a;
+      border-left: 3px solid #4fc3f7;
+      color: #80deea;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .u-name { color: #00e676; font-weight: 700; }
+    .u-at   { color: #8b949e; }
+    .h-name { color: #29b6f6; font-weight: 700; }
+    .d-path { color: #ce93d8; font-weight: 700; }
+    .p-char { color: #ffffff; font-weight: 700; }
+
+    .s-ok   { color: #00e676; font-weight: 600; }
+    .s-info { color: #4fc3f7; }
+    .s-warn { color: #ffca28; }
+    .s-err  { color: #ff5252; font-weight: 600; }
+    .s-dim  { color: #7d8590; }
+    .s-pur  { color: #b388ff; }
+    .s-wht  { color: #f0f6fc; font-weight: 600; }
+
+    .ap-grid {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6px 0 8px;
+      font-size: 12.5px;
+    }
+
+    .ap-grid th, .ap-grid td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid #121a24;
+    }
+
+    .ap-grid th {
+      color: #4fc3f7;
+      background: #09101a;
+    }
+
+    .ap-focus td {
+      color: #00e676;
+      background: rgba(0, 230, 118, 0.1);
+      font-weight: 700;
+    }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .metric-box {
+      padding: 7px 9px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 11.5px;
+    }
+
+    .atk-theme .metric-box {
+      background: #140609;
+      border-color: rgba(255, 82, 82, 0.25);
+    }
+
+    .crk-theme .metric-box {
+      background: #061216;
+      border-color: rgba(79, 195, 247, 0.25);
+    }
+
+    .metric-val {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 11px;
+      background: #0c1720;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 8px;
+      border: 1px solid #1c2f40;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #29b6f6, #00e676);
+      transition: width 0.15s linear;
+    }
+
+    .pass-spotlight {
+      margin-top: 8px;
+      padding: 14px 16px;
+      background: linear-gradient(135deg, rgba(0, 230, 118, 0.18), rgba(41, 182, 246, 0.1));
+      border: 2px solid #00e676;
+      border-radius: 8px;
+      box-shadow: 0 0 24px rgba(0, 230, 118, 0.32);
+      animation: popIn 0.35s ease-out;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.96); opacity: 0.3; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .pass-title {
+      font-size: 11.5px;
+      color: #00e676;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .pass-sub {
+      font-size: 12.5px;
+      color: #e6edf3;
+      margin: 4px 0 8px;
+    }
+
+    .pass-big-box {
+      display: inline-block;
+      font-size: 25px;
+      font-weight: 800;
+      color: #000000;
+      background: #00e676;
+      padding: 6px 18px;
+      border-radius: 6px;
+      letter-spacing: 3px;
+      box-shadow: 0 0 16px rgba(0, 230, 118, 0.6);
+    }
+
+    .entry-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      padding-top: 7px;
+      margin-top: 7px;
+      border-top: 1px solid #141d29;
+    }
+
+    .ps1-tag {
+      white-space: nowrap;
+      padding-top: 3px;
+      user-select: none;
+    }
+
+    #cliInput {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.38;
+      resize: none;
+      min-height: 36px;
+      max-height: 84px;
+      overflow-y: auto;
+      caret-color: #00e676;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <div class="top-bar">
+      <div class="badge-mode" id="modeBadge">[INTERFACE: STANDBY]</div>
+      <div class="target-info">TARGET: <strong id="targetBadge">NONE</strong></div>
+    </div>
+
+    <div class="stage-area" id="stageArea"></div>
+
+    <div class="entry-box">
+      <div class="ps1-tag">
+        <span class="u-name">ops</span><span class="u-at">@</span><span class="h-name">coregrid</span>:<span class="d-path">~</span><span class="p-char">#</span>
+      </div>
+      <textarea
+        id="cliInput"
+        rows="2"
+        spellcheck="false"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+      ></textarea>
+    </div>
+  </div>
+
+  <script>
+    const stageArea = document.getElementById("stageArea");
+    const cliInput = document.getElementById("cliInput");
+    const appShell = document.getElementById("appShell");
+    const modeBadge = document.getElementById("modeBadge");
+    const targetBadge = document.getElementById("targetBadge");
+
+    const wifiNodes = [
+      { idx: 1, ssid: "AKKAS HOME",     bssid: "9C:A2:F4:48:11:A2", ch: 6,  pwr: "-41", enc: "WPA2" },
+      { idx: 2, ssid: "Monir",          bssid: "D8:47:32:90:5B:19", ch: 1,  pwr: "-61", enc: "WPA2" },
+      { idx: 3, ssid: "IKRAMUL",        bssid: "50:C7:BF:24:8E:04", ch: 11, pwr: "-66", enc: "WPA2" },
+      { idx: 4, ssid: "SALMAN ISLAM",   bssid: "18:D6:C7:73:2C:8F", ch: 6,  pwr: "-70", enc: "WPA2/3" },
+      { idx: 5, ssid: "SHUVRO",         bssid: "70:4F:57:A1:6D:3E", ch: 3,  pwr: "-74", enc: "WPA2" },
+      { idx: 6, ssid: "পল্লবী wifi",    bssid: "E4:6F:13:5C:92:77", ch: 9,  pwr: "-77", enc: "WPA2" },
+      { idx: 7, ssid: "Hidden Network", bssid: "00:1D:7E:3A:10:55", ch: 11, pwr: "-81", enc: "WPA2" }
+    ];
+
+    let selectedWifi = null;
+    const targetPass = "50505050";
+
+    const cmdHist = [];
+    let histPtr = -1;
+    let runToken = 0;
+
+    function setHeader(modeText, cls = "") {
+      modeBadge.textContent = modeText;
+      modeBadge.className = `badge-mode ${cls}`;
+      targetBadge.textContent = selectedWifi
+        ? `${selectedWifi.ssid} (${selectedWifi.bssid})`
+        : "NONE";
+    }
+
+    function nowStamp() {
+      const d = new Date();
+      const ms = String(d.getMilliseconds()).padStart(3, "0").slice(0, 2);
+      return `${d.toTimeString().split(" ")[0]}.${ms}`;
+    }
+
+    function randHex(len) {
+      const chars = "0123456789abcdef";
+      let out = "";
+      for (let i = 0; i < len; i++) {
+        out += chars[Math.floor(Math.random() * 16)];
+      }
+      return out;
+    }
+
+    function esc(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function pause(ms) {
+      return new Promise(r => setTimeout(r, ms));
+    }
+
+    function appendLog(feedEl, txt, cls = "") {
+      const div = document.createElement("div");
+      div.className = `row-line ${cls}`;
+      div.textContent = txt;
+      feedEl.appendChild(div);
+      feedEl.scrollTop = feedEl.scrollHeight;
+    }
+
+    // স্টাইল ১: দ্রুত Typewriter অ্যানিমেশন
+    async function typeLine(feedEl, prefix, text, cls = "s-wht", token) {
+      const div = document.createElement("div");
+      div.className = `row-line ${cls}`;
+      feedEl.appendChild(div);
+
+      let cur = "";
+      for (let i = 0; i < text.length; i++) {
+        if (token !== runToken) return;
+        cur += text[i];
+        div.textContent = prefix + cur;
+        feedEl.scrollTop = feedEl.scrollHeight;
+        await pause(12);
+      }
+    }
+
+    // স্টাইল ২: Hex Scramble -> Lock অ্যানিমেশন
+    async function scrambleHexLine(feedEl, addr, finalHex, tag, token) {
+      const div = document.createElement("div");
+      div.className = "row-line s-pur";
+      feedEl.appendChild(div);
+
+      for (let r = 0; r < 4; r++) {
+        if (token !== runToken) return;
+        div.textContent = `${addr} : ${randHex(8)} ${randHex(8)} ${randHex(8)} ${randHex(8)} [SCRAMBLE]`;
+        feedEl.scrollTop = feedEl.scrollHeight;
+        await pause(35);
+      }
+      if (token !== runToken) return;
+      div.className = "row-line s-info";
+      div.textContent = `${addr} : ${finalHex} [${tag}]`;
+      feedEl.scrollTop = feedEl.scrollHeight;
+    }
+
+    function detectWifi(q) {
+      for (const node of wifiNodes) {
+        if (q.includes(node.ssid.toLowerCase())) return node;
+      }
+      if (q.includes("akkas")) return wifiNodes[0];
+      if (q.includes("monir")) return wifiNodes[1];
+      if (q.includes("ikramul")) return wifiNodes[2];
+      if (q.includes("salman")) return wifiNodes[3];
+      if (q.includes("shuvro")) return wifiNodes[4];
+      if (q.includes("pallabi") || q.includes("পল্লবী")) return wifiNodes[5];
+      if (q.includes("hidden")) return wifiNodes[6];
+      return null;
+    }
+
+    function renderBootScreen() {
+      setHeader("[INTERFACE: COREGRID SHELL]");
+      stageArea.innerHTML = `
+        <div class="view-card">
+          <div class="view-header">
+            <span>COREGRID LINUX 6.6.42 // WIRELESS AUDIT CONSOLE</span>
+            <span class="s-ok">ONLINE</span>
+          </div>
+          <div class="scroll-feed" id="bootFeed"></div>
+        </div>
+      `;
+      const feed = document.getElementById("bootFeed");
+      appendLog(feed, "Interface wlan0 initialized (802.11b/g/n monitor capable).", "s-info");
+      appendLog(feed, "Ready for command input.", "s-dim");
+    }
+
+    async function openScanInterface(cmd, token) {
+      selectedWifi = null;
+      setHeader("[INTERFACE 1/4: RF SPECTRUM SCANNER]");
+      stageArea.innerHTML = `
+        <div class="view-card">
+          <div class="view-header">
+            <span>[RF SPECTRUM SCANNER] 2.4GHz CHANNELS 1..13</span>
+            <span class="s-info" id="scanState">SCANNING...</span>
+          </div>
+          <div class="scroll-feed" id="scanFeed"></div>
+        </div>
+      `;
+      const feed = document.getElementById("scanFeed");
+      const stateEl = document.getElementById("scanState");
+
+      await typeLine(feed, "", `$ ${cmd}`, "s-wht", token);
+      appendLog(feed, `[${nowStamp()}] Putting wlan0 into monitor mode... OK`, "s-info");
+      await pause(120);
+      if (token !== runToken) return;
+      appendLog(feed, `[${nowStamp()}] Collecting beacon & probe frames across 13 channels...`, "s-dim");
+      await pause(140);
+      if (token !== runToken) return;
+
+      const tbl = document.createElement("table");
+      tbl.className = "ap-grid";
+      tbl.innerHTML = `
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>BSSID</th>
+            <th>PWR</th>
+            <th>CH</th>
+            <th>ENC</th>
+            <th>ESSID</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${wifiNodes.map(w => `
+            <tr>
+              <td>${w.idx}</td>
+              <td>${w.bssid}</td>
+              <td>${w.pwr}</td>
+              <td>${w.ch}</td>
+              <td>${w.enc}</td>
+              <td>${esc(w.ssid)}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      `;
+      feed.appendChild(tbl);
+      stateEl.textContent = "7 NETWORKS FOUND";
+      stateEl.className = "s-ok";
+      appendLog(feed, `[${nowStamp()}] Scan complete. Type any Wi-Fi name (e.g. AKKAS HOME) to lock target.`, "s-dim");
+    }
+
+    async function openSelectInterface(cmd, wifi, token) {
+      selectedWifi = wifi;
+      setHeader("[INTERFACE 2/4: TARGET LOCKED]");
+      stageArea.innerHTML = `
+        <div class="view-card">
+          <div class="view-header">
+            <span>[TARGET SELECTION] LOCKED ON: ${esc(wifi.ssid)}</span>
+            <span class="s-ok">LOCKED</span>
+          </div>
+          <div class="scroll-feed" id="selFeed"></div>
+        </div>
+      `;
+      const feed = document.getElementById("selFeed");
+      await typeLine(feed, "", `$ ${cmd}`, "s-wht", token);
+      appendLog(feed, `[${nowStamp()}] Tuning radio to Channel ${wifi.ch} (${wifi.bssid})...`, "s-info");
+      await pause(90);
+      if (token !== runToken) return;
+
+      const tbl = document.createElement("table");
+      tbl.className = "ap-grid";
+      tbl.innerHTML = `
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>BSSID</th>
+            <th>PWR</th>
+            <th>CH</th>
+            <th>ENC</th>
+            <th>ESSID</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${wifiNodes.map(w => {
+            const isSel = w.ssid === wifi.ssid;
+            return `
+              <tr class="${isSel ? "ap-focus" : ""}">
+                <td>${w.idx}</td>
+                <td>${w.bssid}</td>
+                <td>${w.pwr}</td>
+                <td>${w.ch}</td>
+                <td>${w.enc}</td>
+                <td>${esc(w.ssid)}${isSel ? "  <-- [LOCKED]" : ""}</td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      `;
+      feed.appendChild(tbl);
+      appendLog(feed, `[${nowStamp()}] Target locked -> ESSID: ${wifi.ssid} | BSSID: ${wifi.bssid} | PWR: ${wifi.pwr}dBm`, "s-ok");
+      appendLog(feed, `[${nowStamp()}] Next: type "wifi attack" to launch RF attack interface.`, "s-dim");
+    }
+
+    async function openAttackInterface(cmd, token) {
+      const w = selectedWifi || wifiNodes[0];
+      selectedWifi = w;
+      setHeader("[INTERFACE 3/4: RF ATTACK // HANDSHAKE]", "atk");
+
+      stageArea.innerHTML = `
+        <div class="view-card atk-theme">
+          <div class="view-header">
+            <span>[RF ATTACK CONSOLE] TARGET: ${esc(w.ssid)} (${w.bssid})</span>
+            <span id="atkBadge">ACTIVE INJECTION</span>
+          </div>
+          <div class="metrics-row">
+            <div class="metric-box">CHANNEL<span class="metric-val s-wht">CH ${w.ch}</span></div>
+            <div class="metric-box">DEAUTH FRAMES<span class="metric-val s-err" id="atkCount">0 / 128</span></div>
+            <div class="metric-box">4-WAY HANDSHAKE<span class="metric-val s-warn" id="atkHs">0 / 4 EAPOL</span></div>
+          </div>
+          <div class="scroll-feed" id="atkFeed"></div>
+        </div>
+      `;
+
+      const feed = document.getElementById("atkFeed");
+      const countEl = document.getElementById("atkCount");
+      const hsEl = document.getElementById("atkHs");
+      const badgeEl = document.getElementById("atkBadge");
+
+      await typeLine(feed, "", `$ ${cmd}`, "s-wht", token);
+      appendLog(feed, `[${nowStamp()}] Binding packet injector to ${w.bssid} on channel ${w.ch}...`, "s-warn");
+
+      for (let i = 1; i <= 24; i++) {
+        if (token !== runToken) return;
+        const sent = Math.min(128, Math.round((i / 24) * 128));
+        const eapol = Math.min(4, Math.ceil((i / 24) * 4));
+        countEl.textContent = `${sent} / 128`;
+        hsEl.textContent = `${eapol} / 4 EAPOL`;
+        appendLog(
+          feed,
+          `[${nowStamp()}] [INJECT] burst=${sent} -> ${w.bssid} <-> F0:9F:C2:88:3A:61 | EAPOL M${eapol}/4 ANonce=${randHex(14)}`,
+          i % 3 === 0 ? "s-warn" : "s-err"
+        );
+        await pause(140);
+      }
+
+      if (token !== runToken) return;
+      badgeEl.textContent = "HANDSHAKE CAPTURED";
+      badgeEl.className = "s-ok";
+      hsEl.className = "metric-val s-ok";
+      appendLog(feed, `[${nowStamp()}] [SUCCESS] 4-Way EAPOL Handshake captured & verified (${w.ssid}_hs.cap)`, "s-ok");
+      appendLog(feed, `[${nowStamp()}] Next: type "wifi crack" to open 60s key recovery interface.`, "s-dim");
+    }
+
+    // ইন্টারফেস ৪: ৫টি ভিন্ন অ্যানিমেশন স্টাইলে ৬০ সেকেন্ডের Key Recovery
+    async function openCrackInterface60s(cmd, token) {
+      const w = selectedWifi || wifiNodes[0];
+      selectedWifi = w;
+      setHeader("[INTERFACE 4/4: KEY RECOVERY // 60s ENGINE]", "crk");
+
+      stageArea.innerHTML = `
+        <div class="view-card crk-theme">
+          <div class="view-header">
+            <span>[KEY RECOVERY ENGINE] ESSID: ${esc(w.ssid)} (${w.bssid})</span>
+            <span class="style-pill" id="animStyleBadge">STYLE: TYPEWRITER</span>
+            <span id="crkTimer" class="s-info">00:00 / 01:00</span>
+          </div>
+          <div class="metrics-row">
+            <div class="metric-box">PROGRESS<span class="metric-val s-info" id="crkPct">0%</span></div>
+            <div class="metric-box">HASH RATE<span class="metric-val s-pur" id="crkRate">542.8 kH/s</span></div>
+            <div class="metric-box">CANDIDATE<span class="metric-val s-wht" id="crkCand">50000000</span></div>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="crkBar"></div></div>
+          <div class="live-probe-box" id="liveProbeBox">[SPINNER | ] INIT ENGINE...</div>
+          <div class="scroll-feed" id="crkFeed"></div>
+          <div id="spotSlot"></div>
+        </div>
+      `;
+
+      const feed = document.getElementById("crkFeed");
+      const styleBadge = document.getElementById("animStyleBadge");
+      const timerEl = document.getElementById("crkTimer");
+      const pctEl = document.getElementById("crkPct");
+      const rateEl = document.getElementById("crkRate");
+      const candEl = document.getElementById("crkCand");
+      const barEl = document.getElementById("crkBar");
+      const probeBox = document.getElementById("liveProbeBox");
+      const spotSlot = document.getElementById("spotSlot");
+
+      const spinners = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+      const styleNames = [
+        "STYLE 1: TYPEWRITER CLI",
+        "STYLE 2: HEX SCRAMBLE LOCK",
+        "STYLE 3: LIVE PROBE PULSE",
+        "STYLE 4: CIPHER CASCADE",
+        "STYLE 5: FRAME TELEMETRY"
+      ];
+
+      const t0 = performance.now();
+      const totalMs = 60000;
+      let tick = 0;
+
+      while (true) {
+        if (token !== runToken) return;
+        const elapsed = performance.now() - t0;
+        if (elapsed >= totalMs) break;
+
+        tick++;
+        const sec = Math.min(60, Math.floor(elapsed / 1000));
+        timerEl.textContent = `00:${String(sec).padStart(2, "0")} / 01:00`;
+
+        const pct = Math.min(99, Math.floor((elapsed / totalMs) * 100));
+        pctEl.textContent = `${pct}%`;
+        barEl.style.width = `${pct}%`;
+
+        const rate = (518 + Math.random() * 76).toFixed(1);
+        rateEl.textContent = `${rate} kH/s`;
+
+        const cand = `50${String(Math.floor(Math.random() * 999999)).padStart(6, "0")}`;
+        candEl.textContent = cand;
+
+        // প্রতি ১২ সেকেন্ড পরপর (0-12s, 12-24s, 24-36s, 36-48s, 48-60s) অ্যানিমেশন স্টাইল বদলাবে
+        const styleIdx = Math.min(4, Math.floor(elapsed / 12000));
+        styleBadge.textContent = styleNames[styleIdx];
+
+        const sp = spinners[tick % spinners.length];
+        probeBox.textContent = `${sp} [${nowStamp()}] ESSID="${w.ssid}" | CH=${w.ch} | TRY="${cand}" | HASH=${randHex(16)}`;
+
+        if (styleIdx === 0) {
+          // Style 1: Typewriter CLI
+          const cliSamples = [
+            `pbkdf2_sha1 --ssid "${w.ssid}" --pass "${cand}" --iter 4096`,
+            `eapol_m2_verify --bssid ${w.bssid} --mic ${randHex(12)}`,
+            `mask_gen --pattern "?d?d?d?d?d?d?d?d" --chunk ${tick}`
+          ];
+          await typeLine(feed, ">> ", cliSamples[tick % cliSamples.length], "s-wht", token);
+          await pause(120);
+        } else if (styleIdx === 1) {
+          // Style 2: Hex Scramble -> Lock
+          const addr = `0x${(0x800000 + tick * 16).toString(16)}`;
+          const hexVal = `${randHex(8)} ${randHex(8)} ${randHex(8)} ${randHex(8)}`;
+          await scrambleHexLine(feed, addr, hexVal, `PMK_${tick}`, token);
+          await pause(140);
+        } else if (styleIdx === 2) {
+          // Style 3: Live Probe Pulse (কম লাইন যোগ করে দ্রুত প্রোব আপডেট)
+          if (tick % 4 === 0) {
+            appendLog(feed, `[${nowStamp()}] [PULSE] window #${tick / 4} -> ${rate} kH/s | cand="${cand}"`, "s-info");
+          }
+          await pause(110);
+        } else if (styleIdx === 3) {
+          // Style 4: Cipher Cascade
+          const ciph = `CIPHER[${String(tick).padStart(3, "0")}] :: ${randHex(10)} :: ${randHex(10)} :: ${randHex(10)}`;
+          appendLog(feed, ciph, tick % 2 === 0 ? "s-ok" : "s-pur");
+          await pause(115);
+        } else {
+          // Style 5: Frame Telemetry
+          const frames = [
+            `[${nowStamp()}] [RX-M1] AP=${w.bssid} ANonce=${randHex(16)}`,
+            `[${nowStamp()}] [TX-M2] STA=F0:9F:C2:88:3A:61 SNonce=${randHex(16)}`,
+            `[${nowStamp()}] [MIC  ] frame_seq=${tick} digest=${randHex(14)} -> NO_MATCH`
+          ];
+          appendLog(feed, frames[tick % frames.length], tick % 3 === 0 ? "s-warn" : "s-info");
+          await pause(120);
+        }
+      }
+
+      if (token !== runToken) return;
+
+      timerEl.textContent = "01:00 / 01:00 [DONE]";
+      timerEl.className = "s-ok";
+      pctEl.textContent = "100%";
+      pctEl.className = "metric-val s-ok";
+      candEl.textContent = targetPass;
+      candEl.className = "metric-val s-ok";
+      barEl.style.width = "100%";
+      probeBox.textContent = `✔ [${nowStamp()}] KEY MATCHED -> ESSID="${w.ssid}" | PASSWORD="${targetPass}"`;
+      probeBox.style.borderLeftColor = "#00e676";
+      probeBox.style.color = "#00e676";
+
+      appendLog(feed, `[+] mic_match_found: psk="${targetPass}" pmk="${randHex(32)}"`, "s-ok");
+      appendLog(feed, `[+] wpa_supplicant --ssid "${w.ssid}" --psk "${targetPass}" -> 4-way handshake OK`, "s-ok");
+
+      spotSlot.innerHTML = `
+        <div class="pass-spotlight">
+          <div class="pass-title">✔ ACCESS KEY RECOVERED & VERIFIED</div>
+          <div class="pass-sub">NETWORK: <strong>${esc(w.ssid)}</strong> &nbsp;|&nbsp; BSSID: <strong>${w.bssid}</strong> &nbsp;|&nbsp; CHANNEL: <strong>${w.ch}</strong></div>
+          <div class="pass-big-box">PASSWORD: ${targetPass}</div>
+        </div>
+      `;
+    }
+
+    async function handleCommand(raw) {
+      const cmd = raw.trim();
+      if (!cmd) return;
+
+      const q = cmd.toLowerCase();
+      runToken++;
+      const token = runToken;
+
+      cmdHist.unshift(cmd);
+      histPtr = -1;
+
+      if (q === "clear" || q === "cls") {
+        selectedWifi = null;
+        renderBootScreen();
+        return;
+      }
+
+      const isAttack = q.includes("attack") || q.includes("atack") || q.includes("aireplay") || q.includes("deauth") || q.includes("mdk4");
+      const isCrack = q.includes("crack") || q.includes("chack") || q.includes("aircrack") || q.includes("hashcat") || q.includes("pass");
+      const isScan = q.includes("scan") || q.includes("airodump") || q.includes("iwlist");
+      const matchedWifi = detectWifi(q);
+
+      if (isAttack) {
+        if (matchedWifi) selectedWifi = matchedWifi;
+        await openAttackInterface(cmd, token);
+      } else if (isCrack) {
+        if (matchedWifi) selectedWifi = matchedWifi;
+        await openCrackInterface60s(cmd, token);
+      } else if (isScan && !matchedWifi) {
+        await openScanInterface(cmd, token);
+      } else if (matchedWifi) {
+        await openSelectInterface(cmd, matchedWifi, token);
+      } else {
+        await openCrackInterface60s(cmd, token);
+      }
+    }
+
+    cliInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        const val = cliInput.value;
+        cliInput.value = "";
+        handleCommand(val);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (cmdHist.length > 0 && histPtr < cmdHist.length - 1) {
+          histPtr++;
+          cliInput.value = cmdHist[histPtr];
+        }
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (histPtr > 0) {
+          histPtr--;
+          cliInput.value = cmdHist[histPtr];
+        } else {
+          histPtr = -1;
+          cliInput.value = "";
+        }
+      }
+    });
+
+    appShell.addEventListener("click", () => {
+      cliInput.focus();
+    });
+
+    renderBootScreen();
+    cliInput.focus();
+  </script>
+</body>
+</html>
